@@ -1,0 +1,1579 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+<title>PT Stack — Discovery Call Script Builder</title>
+<style>
+/* ============================================================
+   PT Stack — Discovery Call Script Builder
+   Single-file mini app. HTML + CSS + vanilla JS. No deps.
+   Brand tokens below; everything keys off these CSS variables.
+   ============================================================ */
+:root{
+  --color-black:#1a1a1a;
+  --color-cream:#f4f1ec;
+  --color-light-gray:#d1d5db;
+  --color-slate:#6b7280;
+  --color-red:#c0392b;
+  --color-red-dark:#9c2c20;
+  --color-white:#ffffff;
+
+  --font-head:"Rubik One","Rubik",Impact,"Arial Black",system-ui,sans-serif;
+  --font-body:"Mont","Montserrat","Avenir Next",Inter,system-ui,-apple-system,sans-serif;
+
+  --radius:18px;
+  --radius-sm:12px;
+  --shadow:0 8px 24px rgba(26,26,26,.08);
+  --shadow-sm:0 2px 8px rgba(26,26,26,.06);
+  --maxw:1360px;
+}
+
+*{box-sizing:border-box;}
+html,body{margin:0;padding:0;overflow-x:hidden;}
+body{
+  font-family:var(--font-body);
+  color:var(--color-black);
+  background:var(--color-cream);
+  line-height:1.55;
+  -webkit-font-smoothing:antialiased;
+}
+h1,h2,h3,h4{font-family:var(--font-head);font-weight:900;letter-spacing:.4px;line-height:1.1;margin:0;}
+p{margin:0 0 .65rem;}
+button{font-family:var(--font-body);cursor:pointer;touch-action:manipulation;-webkit-tap-highlight-color:transparent;}
+a{color:var(--color-red);}
+
+/* ---------- Header ---------- */
+header.app-head{
+  background:var(--color-black);
+  color:var(--color-white);
+  padding:18px 20px;
+}
+.head-inner{max-width:var(--maxw);margin:0 auto;display:flex;align-items:center;gap:16px;flex-wrap:wrap;min-width:0;}
+.wordmark{font-family:var(--font-head);color:var(--color-red);font-size:34px;letter-spacing:1px;line-height:1;text-transform:uppercase;}
+.head-sub{font-size:13px;color:var(--color-light-gray);letter-spacing:.5px;}
+.badge{
+  margin-left:auto;font-size:11px;letter-spacing:.6px;text-transform:uppercase;
+  border:1px solid var(--color-slate);color:var(--color-light-gray);
+  padding:5px 10px;border-radius:999px;white-space:nowrap;
+}
+
+/* ---------- Stepper nav ---------- */
+nav.stepper{background:var(--color-white);border-bottom:1px solid var(--color-light-gray);position:sticky;top:0;z-index:30;}
+.stepper-inner{max-width:var(--maxw);margin:0 auto;display:flex;gap:4px;overflow-x:auto;padding:0 12px;scrollbar-width:none;-ms-overflow-style:none;}.stepper-inner::-webkit-scrollbar{display:none;}
+.tab-btn{
+  background:none;border:none;padding:14px 16px;font-size:14px;font-weight:600;color:var(--color-slate);
+  border-bottom:3px solid transparent;white-space:nowrap;display:flex;align-items:center;gap:8px;
+}
+.tab-btn .num{
+  background:var(--color-light-gray);color:var(--color-black);font-weight:800;font-size:12px;
+  width:22px;height:22px;border-radius:50%;display:grid;place-items:center;
+}
+.tab-btn[aria-selected="true"]{color:var(--color-black);border-bottom-color:var(--color-red);}
+.tab-btn[aria-selected="true"] .num{background:var(--color-red);color:#fff;}
+.tab-btn:disabled{opacity:.4;cursor:not-allowed;}
+.tab-btn:focus-visible{outline:3px solid var(--color-red);outline-offset:-3px;border-radius:6px;}
+
+.mobile-tab-select{display:none;max-width:var(--maxw);margin:0 auto;padding:8px 12px;}
+.mobile-tab-select select{width:100%;height:46px;border-radius:var(--radius-sm);border:1px solid var(--color-light-gray);padding:0 12px;font-family:var(--font-body);font-size:15px;background:#fff;}
+
+/* ---------- Layout ---------- */
+main{max-width:var(--maxw);margin:0 auto;padding:24px 20px 120px;}
+.panel{display:none;}
+.panel.active{display:block;animation:fade .25s ease;}
+@keyframes fade{from{opacity:0;transform:translateY(6px);}to{opacity:1;transform:none;}}
+
+.section-title{font-size:24px;margin-bottom:4px;text-transform:uppercase;}
+.section-lead{color:var(--color-slate);margin-bottom:20px;max-width:680px;}
+
+/* ---------- Cards ---------- */
+.card{
+  background:var(--color-white);border:1px solid var(--color-light-gray);
+  border-radius:var(--radius);box-shadow:var(--shadow-sm);padding:22px;margin-bottom:18px;
+}
+
+/* ---------- Start screen ---------- */
+.choice-grid{display:grid;grid-template-columns:1fr 1fr;gap:18px;}
+.choice-card{
+  background:var(--color-white);border:2px solid var(--color-light-gray);border-radius:var(--radius);
+  padding:26px;text-align:left;transition:.15s;box-shadow:var(--shadow-sm);
+}
+.choice-card:hover{border-color:var(--color-red);transform:translateY(-2px);box-shadow:var(--shadow);}
+.choice-card[aria-pressed="true"]{border-color:var(--color-red);background:#fdf3f1;}
+.choice-card h3{font-size:20px;margin-bottom:8px;}
+.choice-card p{color:var(--color-slate);font-size:14px;margin:0;}
+.choice-tag{
+  display:inline-block;font-size:11px;letter-spacing:.6px;text-transform:uppercase;font-weight:800;
+  color:var(--color-red);background:#fdeae7;padding:4px 9px;border-radius:6px;margin-bottom:12px;
+}
+.format-row{display:flex;gap:10px;flex-wrap:wrap;margin-top:14px;}
+.format-row .seg{
+  border:2px solid var(--color-light-gray);background:#fff;border-radius:var(--radius-sm);
+  padding:10px 14px;font-weight:600;font-size:14px;color:var(--color-black);
+}
+.format-row .seg[aria-pressed="true"]{border-color:var(--color-red);background:#fdf3f1;color:var(--color-red-dark);}
+
+/* ---------- Buttons ---------- */
+.btn{
+  border:none;border-radius:var(--radius-sm);padding:13px 22px;font-weight:700;font-size:15px;
+  display:inline-flex;align-items:center;gap:8px;transition:.15s;
+}
+.btn-primary{background:var(--color-red);color:#fff;}
+.btn-primary:hover{background:var(--color-red-dark);}
+.btn-secondary{background:var(--color-cream);color:var(--color-black);border:2px solid var(--color-light-gray);}
+.btn-secondary:hover{border-color:var(--color-slate);}
+.btn-ghost{background:transparent;color:var(--color-slate);border:1px solid var(--color-light-gray);}
+.btn-ghost:hover{color:var(--color-black);border-color:var(--color-slate);}
+.btn-danger{background:#fff;color:var(--color-red);border:2px solid var(--color-red);}
+.btn-danger:hover{background:#fdeae7;}
+.btn:focus-visible{outline:3px solid var(--color-black);outline-offset:2px;}
+.btn:disabled{opacity:.45;cursor:not-allowed;}
+.btn-row{display:flex;gap:10px;flex-wrap:wrap;margin-top:14px;}
+
+/* ---------- Forms ---------- */
+.field{margin-bottom:14px;}
+.field label{display:block;font-weight:600;font-size:13px;margin-bottom:6px;color:var(--color-black);}
+.field .hint{font-weight:400;color:var(--color-slate);font-size:12px;}
+.field input,.field textarea,.field select{
+  width:100%;min-height:44px;border:1px solid var(--color-light-gray);border-radius:var(--radius-sm);
+  padding:10px 12px;font-family:var(--font-body);font-size:15px;background:#fff;color:var(--color-black);
+}
+.field textarea{min-height:80px;resize:vertical;line-height:1.5;}
+.field input:focus,.field textarea:focus,.field select:focus{outline:none;border-color:var(--color-red);box-shadow:0 0 0 3px rgba(192,57,43,.15);}
+.field-grid{display:grid;grid-template-columns:1fr 1fr;gap:0 18px;}
+.field-grid.three{grid-template-columns:1fr 1fr 1fr;}
+.sub-head{font-family:var(--font-head);font-size:16px;text-transform:uppercase;color:var(--color-red-dark);margin:18px 0 10px;letter-spacing:.5px;}
+.sub-head:first-child{margin-top:0;}
+.explainer{background:var(--color-cream);border-left:3px solid var(--color-red);border-radius:8px;padding:11px 14px;font-size:13.5px;color:var(--color-slate);margin:0 0 14px;line-height:1.5;}
+.explainer b{color:var(--color-black);}
+
+/* ---------- Live Script layout ---------- */
+.live-wrap{display:grid;grid-template-columns:230px 1fr 290px;gap:18px;align-items:start;}
+.live-col-side{position:sticky;top:74px;}
+.stage-list{list-style:none;margin:0;padding:0;}
+.stage-list li{margin-bottom:6px;}
+.stage-jump{
+  width:100%;text-align:left;background:#fff;border:1px solid var(--color-light-gray);border-radius:var(--radius-sm);
+  padding:10px 12px;font-size:13px;font-weight:600;color:var(--color-slate);display:flex;gap:8px;align-items:center;
+}
+.stage-jump .sn{background:var(--color-light-gray);color:var(--color-black);width:20px;height:20px;border-radius:50%;display:grid;place-items:center;font-size:11px;font-weight:800;flex:none;}
+.stage-jump.current{border-color:var(--color-red);color:var(--color-black);background:#fdf3f1;}
+.stage-jump.done .sn{background:#2f7d4e;color:#fff;}
+.progress-pill{font-size:12px;color:var(--color-slate);text-transform:uppercase;letter-spacing:.5px;margin:0 0 12px;font-weight:700;}
+
+.find-box{margin-bottom:14px;}
+.find-box input{width:100%;height:42px;border:1px solid var(--color-light-gray);border-radius:var(--radius-sm);padding:0 12px;font-family:var(--font-body);}
+
+/* Stage card */
+.stage{background:#fff;border:1px solid var(--color-light-gray);border-radius:var(--radius);margin-bottom:16px;overflow:hidden;box-shadow:var(--shadow-sm);}
+.stage.current{border-color:var(--color-red);}
+.stage-head{display:flex;align-items:center;gap:12px;padding:16px 18px;cursor:pointer;background:#fff;border:none;width:100%;text-align:left;}
+.stage-head .badge-num{background:var(--color-red);color:#fff;width:30px;height:30px;border-radius:8px;display:grid;place-items:center;font-family:var(--font-head);font-size:15px;flex:none;}
+.stage-head h3{font-size:17px;flex:1;text-transform:uppercase;letter-spacing:.3px;}
+.stage-head .chev{color:var(--color-slate);transition:.2s;font-size:13px;}
+.stage[data-open="false"] .chev{transform:rotate(-90deg);}
+.stage-body{padding:0 18px 18px;}
+.stage[data-open="false"] .stage-body{display:none;}
+.guide{background:var(--color-cream);border-left:3px solid var(--color-slate);padding:9px 12px;border-radius:6px;color:var(--color-slate);font-size:13px;margin:0 0 14px;}
+.script-line{font-size:17px;margin:0 0 12px;color:var(--color-black);overflow-wrap:break-word;word-break:break-word;}
+.direction{font-size:13px;font-style:italic;color:var(--color-slate);margin:0 0 12px;display:flex;gap:7px;}
+.direction::before{content:"›";font-style:normal;font-weight:800;color:var(--color-red);}
+.stage-complete-row{display:flex;align-items:center;gap:8px;margin-top:10px;padding-top:12px;border-top:1px dashed var(--color-light-gray);flex-wrap:wrap;}
+.stage-complete-row label{font-size:13px;font-weight:600;color:var(--color-slate);cursor:pointer;}
+
+/* placeholder chips */
+.ph{font-weight:600;border-radius:6px;padding:1px 6px;white-space:normal;overflow-wrap:break-word;word-break:break-word;display:inline;}
+.ph.empty{background:#fdeae7;border:1px solid var(--color-red);color:var(--color-red-dark);font-size:13px;letter-spacing:.3px;font-family:ui-monospace,Menlo,Consolas,monospace;text-transform:uppercase;}
+.ph.filled{background:transparent;border:none;color:var(--color-black);font-weight:700;padding:0;}
+
+/* inline live input */
+.live-input{margin:8px 0 16px;background:var(--color-cream);border:1px dashed var(--color-slate);border-radius:var(--radius-sm);padding:10px 12px;}
+.live-input label{display:block;font-size:12px;font-weight:700;text-transform:uppercase;letter-spacing:.4px;color:var(--color-red-dark);margin-bottom:6px;}
+.live-input input,.live-input textarea{width:100%;min-height:42px;border:1px solid var(--color-light-gray);border-radius:8px;padding:8px 10px;font-family:var(--font-body);font-size:15px;}
+.live-input textarea{resize:vertical;}
+/* free-text answer capture — slate accent so it reads as "their reply", not a fill-in */
+.note-input{border-style:solid;border-color:var(--color-light-gray);background:#fbfbfa;}
+.note-input label{color:var(--color-slate);text-transform:none;letter-spacing:0;font-weight:600;font-size:12.5px;}
+/* optional follow-up prompts */
+.opt-block{border-left:3px solid var(--color-light-gray);background:#fafafa;border-radius:8px;padding:10px 14px;margin:0 0 14px;}
+.opt-label{font-size:11px;text-transform:uppercase;letter-spacing:.5px;color:var(--color-slate);font-weight:700;margin-bottom:6px;}
+.opt-q{font-size:15px;color:var(--color-slate);margin:0 0 6px;}
+.opt-q:last-child{margin-bottom:0;}
+
+/* checklist */
+.perfect{list-style:none;margin:8px 0 0;padding:0;}
+.perfect li{display:flex;gap:10px;align-items:flex-start;padding:9px 0;border-bottom:1px solid var(--color-cream);}
+.perfect input[type=checkbox]{width:20px;height:20px;margin-top:2px;accent-color:var(--color-red);flex:none;}
+.perfect label{font-size:14.5px;color:var(--color-black);cursor:pointer;}
+.warn{background:#fdeae7;border:1px solid var(--color-red);border-radius:var(--radius-sm);padding:12px 14px;color:var(--color-red-dark);font-weight:600;font-size:14px;margin-top:12px;display:flex;gap:8px;}
+.warn::before{content:"!";background:var(--color-red);color:#fff;width:22px;height:22px;border-radius:50%;display:grid;place-items:center;font-weight:800;flex:none;}
+
+/* score */
+.score-row{display:flex;align-items:center;gap:12px;flex-wrap:wrap;margin:8px 0;max-width:100%;}
+.score-row input{width:90px;height:46px;text-align:center;font-size:20px;font-weight:800;border:2px solid var(--color-light-gray);border-radius:var(--radius-sm);font-family:var(--font-head);}
+.score-prompt{margin-top:10px;padding:12px 14px;border-radius:var(--radius-sm);font-weight:600;font-size:15px;}
+.score-prompt.low{background:#fdeae7;color:var(--color-red-dark);border:1px solid var(--color-red);}
+.score-prompt.high{background:#eef6f0;color:#2f7d4e;border:1px solid #2f7d4e;}
+.score-error{color:var(--color-red);font-size:13px;font-weight:600;margin-top:6px;}
+
+/* payment / deposit */
+.pay-toggle{margin:14px 0;display:flex;}
+.pay-section{border:2px dashed var(--color-red);border-radius:var(--radius);padding:16px 18px;margin-top:10px;background:#fffaf9;}
+.pay-section h4{font-family:var(--font-head);text-transform:uppercase;font-size:15px;color:var(--color-red-dark);margin-bottom:10px;}
+
+/* right column */
+.side-card{background:#fff;border:1px solid var(--color-light-gray);border-radius:var(--radius);padding:16px;margin-bottom:16px;box-shadow:var(--shadow-sm);}
+.side-card h4{font-size:13px;text-transform:uppercase;letter-spacing:.6px;color:var(--color-red-dark);margin-bottom:10px;}
+.miss-group{margin-bottom:12px;}
+.miss-group .mg-label{font-size:11px;text-transform:uppercase;letter-spacing:.5px;color:var(--color-slate);font-weight:700;margin-bottom:5px;}
+.miss-chip{display:inline-block;background:#fdeae7;border:1px solid var(--color-red);color:var(--color-red-dark);font-size:11px;font-weight:600;padding:3px 8px;border-radius:6px;margin:0 5px 5px 0;cursor:pointer;font-family:ui-monospace,Menlo,Consolas,monospace;word-break:break-word;overflow-wrap:break-word;}
+.miss-none{color:#2f7d4e;font-size:13px;font-weight:600;}
+.quick-notes textarea{width:100%;min-height:140px;border:1px solid var(--color-light-gray);border-radius:var(--radius-sm);padding:10px;font-family:var(--font-body);font-size:14px;resize:vertical;}
+
+/* ---------- Review ---------- */
+.review-meta{display:flex;gap:18px;flex-wrap:wrap;margin-bottom:18px;color:var(--color-slate);font-size:14px;}
+.review-meta b{color:var(--color-black);}
+#reviewScript .stage-block{margin-bottom:22px;}
+#reviewScript h3{font-size:16px;text-transform:uppercase;color:var(--color-red-dark);margin-bottom:4px;border-bottom:2px solid var(--color-cream);padding-bottom:4px;}
+#reviewScript .rv-guide{font-size:12px;color:var(--color-slate);font-style:italic;margin-bottom:8px;}
+#reviewScript p{font-size:15.5px;margin:0 0 8px;}
+#reviewScript .rv-dir{font-size:13px;font-style:italic;color:var(--color-slate);}
+
+/* ---------- Data tab ---------- */
+.status-line{display:flex;align-items:center;gap:8px;font-size:14px;color:var(--color-slate);margin-bottom:6px;}
+.dot{width:9px;height:9px;border-radius:50%;background:#2f7d4e;display:inline-block;}
+.privacy-note{background:var(--color-cream);border-radius:var(--radius-sm);padding:12px 14px;font-size:13px;color:var(--color-slate);margin-top:14px;}
+
+/* ---------- toast + saved ---------- */
+.toast{
+  position:fixed;left:50%;bottom:88px;transform:translateX(-50%) translateY(20px);opacity:0;pointer-events:none;
+  background:var(--color-black);color:#fff;padding:12px 20px;border-radius:999px;font-weight:600;font-size:14px;
+  transition:.25s;z-index:80;box-shadow:var(--shadow);
+}
+.toast.show{opacity:1;transform:translateX(-50%) translateY(0);}
+.saved-ind{font-size:12px;color:var(--color-slate);min-height:16px;}
+.saved-ind.flash{color:#2f7d4e;font-weight:600;}
+
+/* ---------- mobile action bar ---------- */
+.action-bar{
+  display:none;position:fixed;left:0;right:0;bottom:0;background:#fff;border-top:1px solid var(--color-light-gray);
+  padding:10px 14px;gap:10px;z-index:40;box-shadow:0 -4px 16px rgba(26,26,26,.07);
+}
+.action-bar .btn{flex:1;justify-content:center;padding:13px 10px;}
+
+.empty-state{text-align:center;color:var(--color-slate);padding:40px 20px;font-size:16px;}
+
+/* highlight for find-in-script */
+mark{background:#ffe08a;color:var(--color-black);padding:0 2px;border-radius:3px;}
+
+/* ---------- responsive ---------- */
+@media (max-width:1080px){
+  .live-wrap{grid-template-columns:1fr;}
+  .live-col-side{position:static;}
+  .stage-list{display:flex;gap:8px;overflow-x:auto;padding-bottom:6px;}
+  .stage-list li{flex:none;}
+  .stage-jump{white-space:nowrap;}
+}
+
+@media (max-width:720px){
+  /* ── Navigation ── */
+  nav.stepper .stepper-inner{display:none;}
+  .mobile-tab-select{display:block;}
+
+  /* ── Global layout ── */
+  html,body{overflow-x:hidden;max-width:100vw;}
+  main{padding:16px 14px 100px;}
+
+  /* ── Header ── */
+  .head-inner{gap:8px;}
+  .wordmark{font-size:26px;}
+  .badge{margin-left:0;font-size:10px;padding:4px 8px;}
+  .head-sub{font-size:12px;}
+
+  /* ── Section headings ── */
+  .section-title{font-size:20px;}
+  .section-lead{font-size:14px;}
+
+  /* ── Cards ── */
+  .card{padding:16px 14px;border-radius:14px;}
+
+  /* ── Choice grid (start screen) ── */
+  .choice-grid{grid-template-columns:1fr;}
+  .choice-card{padding:20px 16px;border-radius:14px;}
+  .choice-card h3{font-size:17px;}
+
+  /* ── Format segment row ── */
+  .format-row{flex-direction:column;gap:8px;}
+  .format-row .seg{width:100%;text-align:center;padding:12px 14px;border-radius:var(--radius-sm);}
+
+  /* ── Form grids ── */
+  .field-grid,.field-grid.three{grid-template-columns:1fr;}
+
+  /* ── Form inputs — prevent iOS zoom (must be >= 16px) ── */
+  .field input,.field textarea,.field select,
+  .live-input input,.live-input textarea,
+  .find-box input,
+  .quick-notes textarea,
+  input[type="number"][data-score],
+  #mobileTab select{
+    font-size:16px;
+  }
+
+  /* ── Button rows ── */
+  .btn-row{flex-direction:column;gap:8px;}
+  .btn-row .btn{width:100%;justify-content:center;}
+  .btn{padding:14px 18px;font-size:15px;border-radius:var(--radius-sm);}
+
+  /* ── Mobile action bar ── */
+  .action-bar{display:flex;padding:10px 12px;gap:8px;safe-area-inset-bottom:env(safe-area-inset-bottom);}
+  .action-bar .btn{font-size:14px;padding:12px 8px;}
+
+  /* ── Stepper section lead in start ── */
+  .script-line{font-size:15px;}
+
+  /* ── Live script: live-wrap is already 1-col above 1080px;
+        on mobile make the aside stage-list horizontal scroller neater ── */
+  .live-wrap{gap:12px;}
+  .stage-list{-webkit-overflow-scrolling:touch;scrollbar-width:none;}
+  .stage-list::-webkit-scrollbar{display:none;}
+  .stage-jump{font-size:12px;padding:8px 10px;}
+
+  /* ── Stage cards ── */
+  .stage{border-radius:14px;}
+  .stage-head{padding:14px 14px;}
+  .stage-head h3{font-size:15px;}
+  .stage-body{padding:0 14px 14px;}
+
+  /* ── Placeholder chips ── */
+  .ph.empty{font-size:12px;padding:1px 5px;}
+
+  /* ── Live input boxes ── */
+  .live-input{border-radius:10px;padding:10px 10px;}
+
+  /* ── Score input ── */
+  .score-row{flex-wrap:wrap;gap:8px;}
+  input[type="number"][data-score]{width:72px;height:48px;font-size:22px;}
+
+  /* ── Side cards (right column — already stacked on mobile due to 1-col grid) ── */
+  .side-card{padding:14px 12px;border-radius:14px;}
+  .perfect li{padding:10px 0;}
+  .perfect input[type=checkbox]{width:22px;height:22px;}
+
+  /* ── Review meta ── */
+  .review-meta{flex-direction:column;gap:8px;}
+
+  /* ── Toast — keep above action bar ── */
+  .toast{bottom:96px;font-size:13px;padding:10px 16px;max-width:calc(100vw - 28px);white-space:normal;text-align:center;}
+
+  /* ── Saved indicator ── */
+  #savedInd{left:10px;bottom:64px;}
+
+  /* ── Sub-head spacing ── */
+  .sub-head{font-size:14px;margin:14px 0 8px;}
+
+  /* ── Explainer blocks ── */
+  .explainer{font-size:13px;padding:10px 12px;}
+
+  /* ── opt-block ── */
+  .opt-block{padding:10px 12px;}
+  .opt-q{font-size:14px;}
+
+  /* ── Pay section ── */
+  .pay-section{padding:14px 14px;border-radius:14px;}
+
+  /* ── Warn block ── */
+  .warn{font-size:13px;padding:10px 12px;}
+
+  /* ── Progress pill ── */
+  .progress-pill{font-size:11px;}
+
+  /* ── Miss chips ── */
+  .miss-chip{font-size:10px;padding:3px 7px;}
+
+  /* ── Quick notes ── */
+  .quick-notes textarea{min-height:100px;}
+
+  /* ── find box ── */
+  .find-box input{height:44px;font-size:16px;}
+
+  /* ── Review script ── */
+  #reviewScript p{font-size:14px;}
+  #reviewScript h3{font-size:14px;}
+
+  /* ── Mobile tab select ── */
+  .mobile-tab-select select{font-size:16px;height:48px;}
+
+  /* ── Ensure nothing overflows ── */
+  *{max-width:100%;}
+  img,table{max-width:100%;}
+  pre{overflow-x:auto;}
+}
+
+
+/* ── Reorder live-wrap columns on tablet/mobile so stage nav goes below main ── */
+@media (max-width:1080px){
+  .live-wrap{display:flex;flex-direction:column;}
+  .live-wrap aside:first-child{order:2;}
+  .live-col-main{order:1;}
+  .live-wrap aside:last-child{order:3;}
+}
+/* ── Very small screens (< 380px) ── */
+@media (max-width:380px){
+  .wordmark{font-size:22px;}
+  main{padding:12px 10px 100px;}
+  .card{padding:14px 12px;}
+  .btn{padding:13px 14px;font-size:14px;}
+  .stage-head h3{font-size:14px;}
+  .score-row input{width:64px;height:44px;}
+  .action-bar .btn{font-size:13px;padding:11px 6px;}
+}
+
+/* ── Safe area inset support for notched phones ── */
+@supports (padding-bottom: env(safe-area-inset-bottom)){
+  .action-bar{padding-bottom:calc(10px + env(safe-area-inset-bottom));}
+  body{padding-bottom:env(safe-area-inset-bottom);}
+}
+
+/* ---------- print ---------- */
+@media print{
+  header.app-head,nav.stepper,.mobile-tab-select,.action-bar,.btn,.btn-row,
+  .tab-btn,.find-box,.live-col-side,.side-card,.stage-complete-row,.pay-toggle,
+  .saved-ind,.toast,#dataPanel,#startPanel,.section-lead,.live-input,.guide{display:none !important;}
+  body{background:#fff;color:#000;}
+  main{padding:0;max-width:100%;}
+  .panel{display:none !important;}
+  #printArea{display:block !important;}
+  #printArea h2{font-size:20px;margin-bottom:4px;}
+  #printArea .pmeta{font-size:12px;color:#333;margin-bottom:14px;}
+  #printArea h3{font-size:14px;text-transform:uppercase;border-bottom:1px solid #000;padding-bottom:2px;margin:16px 0 6px;}
+  #printArea p{font-size:13px;margin:0 0 6px;color:#000;}
+  #printArea .pdir{font-style:italic;color:#333;}
+  .ph.empty{background:none;border:none;color:#000;font-family:monospace;}
+}
+#printArea{display:none;}
+</style>
+</head>
+<body>
+
+<header class="app-head">
+  <div class="head-inner">
+    <div>
+      <div class="wordmark">PT Stack</div>
+      <div class="head-sub">Discovery Call Script Builder</div>
+    </div>
+
+  </div>
+</header>
+
+<nav class="stepper" aria-label="Steps">
+  <div class="stepper-inner" role="tablist" id="tabRow">
+    <button class="tab-btn" role="tab" data-tab="start"   aria-selected="true"><span class="num">1</span>Start</button>
+    <button class="tab-btn" role="tab" data-tab="precall" aria-selected="false"><span class="num">2</span>Pre-Call Setup</button>
+    <button class="tab-btn" role="tab" data-tab="offer"   aria-selected="false"><span class="num">3</span>Offer Setup</button>
+    <button class="tab-btn" role="tab" data-tab="live"    aria-selected="false"><span class="num">4</span>Live Script</button>
+    <button class="tab-btn" role="tab" data-tab="review"  aria-selected="false"><span class="num">5</span>Review</button>
+  </div>
+</nav>
+<div class="mobile-tab-select">
+  <select id="mobileTab" aria-label="Navigate to step">
+    <option value="start">1 · Start</option>
+    <option value="precall">2 · Pre-Call Setup</option>
+    <option value="offer">3 · Offer Setup</option>
+    <option value="live">4 · Live Script</option>
+    <option value="review">5 · Review</option>
+  </select>
+</div>
+
+<main>
+
+  <!-- ============ START ============ -->
+  <section class="panel active" id="startPanel" data-panel="start" role="tabpanel">
+    <h2 class="section-title">Your discovery call, scripted live</h2>
+    <p class="section-lead" id="startLead">PT Stack builds your discovery call script as you go. Pick the type of call below, add what you already know about the lead, then type in their answers during the call. The script fills itself in around them, so you always know exactly what to say next. Start by choosing the type of call you're running today.</p>
+
+    <div class="choice-grid">
+      <button class="choice-card" id="cardA" data-script="validated_offer" aria-pressed="false">
+        <span class="choice-tag">Script A</span>
+        <h3>I have a proven offer I'm selling</h3>
+        <p>You already have a 1:1, group, or hybrid programme. The call qualifies the prospect and closes them in.</p>
+      </button>
+      <button class="choice-card" id="cardB" data-script="offer_validation" aria-pressed="false">
+        <span class="choice-tag">Script B</span>
+        <h3>I'm testing a new offer</h3>
+        <p>You're validating a new idea. The call doubles as customer research, with the option to take a beta sale or deposit.</p>
+      </button>
+    </div>
+    <p class="section-lead" style="margin-top:10px;font-size:13px;">You can switch scripts any time. Your Pre-Call and Offer details stay saved, only the call flow changes.</p>
+
+    <div class="card" id="formatCard" style="display:none;margin-top:18px;">
+      <div class="sub-head">Offer format</div>
+      <p class="section-lead" style="margin-bottom:10px;">Which format are you selling on this call?</p>
+      <div class="format-row" id="formatRow">
+        <button class="seg" data-format="1:1 Coaching" aria-pressed="false">1:1 Coaching</button>
+        <button class="seg" data-format="Group Programme" aria-pressed="false">Group Programme</button>
+        <button class="seg" data-format="Hybrid: 1:1 + Group Access" aria-pressed="false">Hybrid: 1:1 + Group Access</button>
+      </div>
+    </div>
+
+    <div class="btn-row">
+      <button class="btn btn-primary" id="toPrecall" disabled>Continue to Pre-Call Setup</button>
+    </div>
+  </section>
+
+  <!-- ============ PRE-CALL ============ -->
+  <section class="panel" id="precallPanel" data-panel="precall" role="tabpanel">
+    <h2 class="section-title">Pre-Call Setup</h2>
+    <p class="section-lead">Add what you already know from the DM or application. You can leave anything blank and fill it live.</p>
+
+    <div class="card">
+      <div class="field-grid">
+        <div class="field"><label for="pc_leadName">Lead name <span class="hint">→ [LEAD_NAME]</span></label><input id="pc_leadName" data-store="preCall" data-key="leadName" type="text" placeholder="e.g. Sarah" /></div>
+        <div class="field"><label for="pc_leadLocation">Lead location <span class="hint">→ [LEAD_LOCATION]</span></label><input id="pc_leadLocation" data-store="preCall" data-key="leadLocation" type="text" placeholder="e.g. Manchester" /></div>
+      </div>
+      <div class="field"><label for="pc_leadGoal">Lead goal <span class="hint">→ [LEAD_GOAL]</span></label><input id="pc_leadGoal" data-store="preCall" data-key="leadGoal" type="text" placeholder="e.g. lose 10kg and keep it off" /></div>
+      <div class="field"><label for="pc_leadStruggle">Lead struggle <span class="hint">→ [LEAD_STRUGGLE]</span></label><input id="pc_leadStruggle" data-store="preCall" data-key="leadStruggle" type="text" placeholder="e.g. falling off track after a few weeks" /></div>
+      <div class="field-grid">
+        <div class="field"><label for="pc_leadTime">How long they've been struggling <span class="hint">→ [LEAD_TIME_STRUGGLING]</span></label><input id="pc_leadTime" data-store="preCall" data-key="leadTimeStruggling" type="text" placeholder="e.g. two years" /></div>
+        <div class="field"><label for="pc_leadTried">What they've already tried <span class="hint">→ [LEAD_TRIED]</span></label><input id="pc_leadTried" data-store="preCall" data-key="leadTried" type="text" placeholder="e.g. apps, fad diets, a PT" /></div>
+      </div>
+      <div class="field"><label for="pc_platform">Platform / source they came from</label><input id="pc_platform" data-store="preCall" data-key="platform" type="text" placeholder="e.g. Instagram DM" /></div>
+      <div class="field"><label for="pc_dmNotes">Notes from DM conversation</label><textarea id="pc_dmNotes" data-store="preCall" data-key="dmNotes" placeholder="Anything useful they already told you"></textarea></div>
+    </div>
+
+    <div class="btn-row">
+      <button class="btn btn-ghost" id="pcClear">Clear fields</button>
+      <button class="btn btn-primary" id="toOffer">Continue to Offer Setup</button>
+    </div>
+  </section>
+
+  <!-- ============ OFFER ============ -->
+  <section class="panel" id="offerPanel" data-panel="offer" role="tabpanel">
+    <h2 class="section-title">Offer Setup</h2>
+    <p class="section-lead">These details drop into your script automatically. Fill them once, reuse on every call.</p>
+
+    <div class="card">
+      <div class="sub-head">Programme basics</div>
+      <div class="field-grid">
+        <div class="field"><label for="of_programmeName">Programme name <span class="hint">→ [YOUR_PROGRAM_NAME]</span></label><input id="of_programmeName" data-store="offerSetup" data-key="programmeName" type="text" /></div>
+        <div class="field"><label for="of_programmeLength">Programme length <span class="hint">→ [PROGRAMME_LENGTH]</span></label><input id="of_programmeLength" data-store="offerSetup" data-key="programmeLength" type="text" placeholder="e.g. 12 weeks" /></div>
+      </div>
+      <div class="field"><label for="of_credibility">Coach credibility / background <span class="hint">→ [YOUR_CREDIBILITY]</span></label><textarea id="of_credibility" data-store="offerSetup" data-key="credibility" placeholder="e.g. 8 years coaching 300+ women through fat loss"></textarea></div>
+      <div class="field"><label for="of_mainOutcome">Main outcome delivered <span class="hint">→ [YOUR_OUTCOME]</span></label><input id="of_mainOutcome" data-store="offerSetup" data-key="mainOutcome" type="text" /></div>
+
+      <div class="sub-head">Pricing</div>
+      <div class="field-grid">
+        <div class="field"><label for="of_investment">Investment / price <span class="hint">→ [YOUR_INVESTMENT]</span></label><input id="of_investment" data-store="offerSetup" data-key="investment" type="text" placeholder="e.g. £1,500" /></div>
+        <div class="field"><label for="of_paymentPlan">Payment plan / deposit option <span class="hint">→ [PAYMENT_PLAN]</span></label><input id="of_paymentPlan" data-store="offerSetup" data-key="paymentPlan" type="text" placeholder="e.g. £300" /></div>
+      </div>
+      <div class="field-grid">
+        <div class="field"><label for="of_futurePrice">Future full price <span class="hint">Script B → [FUTURE_FULL_PRICE]</span></label><input id="of_futurePrice" data-store="offerSetup" data-key="futureFullPrice" type="text" /></div>
+        <div class="field"><label for="of_spots">Spots available <span class="hint">Script B → [SPOTS_LEFT]</span></label><input id="of_spots" data-store="offerSetup" data-key="spotsLeft" type="text" placeholder="e.g. 3" /></div>
+      </div>
+      <div class="field"><label for="of_homework">Homework / resource sent after deposit <span class="hint">→ [HOMEWORK_RESOURCE]</span></label><input id="of_homework" data-store="offerSetup" data-key="homework" type="text" /></div>
+      <div class="field"><label for="of_outline">Programme outline <span class="hint">Script B → [PROGRAMME_OUTLINE]</span></label><textarea id="of_outline" data-store="offerSetup" data-key="programmeOutline" placeholder="A short A-to-Z of how the programme works"></textarea></div>
+
+      <div class="sub-head">Programme pillars</div>
+      <p class="explainer"><b>What's a pillar?</b> Pillars are the 3 main parts of your programme, the core things you actually do with a client to get them their result. Think of them as the 3 buckets everything you coach falls into (for a fat-loss programme that might be Training, Nutrition, and Mindset). On the call you walk through them one by one, so for each pillar give it a short name, the outcome it creates for the client, and how you actually deliver it. Put the pillar your lead cares about most first.</p>
+
+      <div class="sub-head">Pillar 1</div>
+      <div class="field-grid three">
+        <div class="field"><label for="of_p1name">Name <span class="hint">what you call it</span></label><input id="of_p1name" data-store="offerSetup" data-key="pillar1Name" type="text" placeholder="e.g. Smart Training" /></div>
+        <div class="field"><label for="of_p1out">Outcome <span class="hint">what it gives them</span></label><input id="of_p1out" data-store="offerSetup" data-key="pillar1Outcome" type="text" placeholder="e.g. build strength without living in the gym" /></div>
+        <div class="field"><label for="of_p1meth">How you deliver it <span class="hint">the method</span></label><input id="of_p1meth" data-store="offerSetup" data-key="pillar1Method" type="text" placeholder="e.g. 3 short workouts a week with form check-ins" /></div>
+      </div>
+
+      <div class="sub-head">Pillar 2</div>
+      <div class="field-grid three">
+        <div class="field"><label for="of_p2name">Name</label><input id="of_p2name" data-store="offerSetup" data-key="pillar2Name" type="text" placeholder="e.g. Flexible Nutrition" /></div>
+        <div class="field"><label for="of_p2out">Outcome</label><input id="of_p2out" data-store="offerSetup" data-key="pillar2Outcome" type="text" placeholder="e.g. eat the food you love and still hit your goal" /></div>
+        <div class="field"><label for="of_p2focus">What you focus on <span class="hint">the emphasis</span></label><input id="of_p2focus" data-store="offerSetup" data-key="pillar2Focus" type="text" placeholder="e.g. habits, not strict meal plans" /></div>
+      </div>
+
+      <div class="sub-head">Pillar 3 — told as a client story</div>
+      <p class="explainer">Your third pillar lands best as a quick before-and-after story. Pick a real client and fill in <b>where they started</b>, <b>what you did with them</b>, and <b>the result they got</b>. On the call this becomes "a client of mine started at X, we did Y, now they're Z."</p>
+      <div class="field-grid three">
+        <div class="field"><label for="of_p3start">Where they started</label><input id="of_p3start" data-store="offerSetup" data-key="pillar3Start" type="text" placeholder="e.g. couldn't stick to anything for more than 2 weeks" /></div>
+        <div class="field"><label for="of_p3meth">What you did</label><input id="of_p3meth" data-store="offerSetup" data-key="pillar3Method" type="text" placeholder="e.g. weekly accountability and a simple plan" /></div>
+        <div class="field"><label for="of_p3res">Result</label><input id="of_p3res" data-store="offerSetup" data-key="pillar3Result" type="text" placeholder="e.g. down 12kg and still going 8 months later" /></div>
+      </div>
+
+      <div class="sub-head">Testimonial</div>
+      <div class="field"><label for="of_tname">Testimonial name <span class="hint">→ [TESTIMONIAL_NAME]</span></label><input id="of_tname" data-store="offerSetup" data-key="testimonialName" type="text" /></div>
+      <div class="field"><label for="of_tnote">Testimonial note <span class="hint">→ [TESTIMONIAL_NOTE]</span></label><textarea id="of_tnote" data-store="offerSetup" data-key="testimonialNote"></textarea></div>
+    </div>
+
+    <div class="btn-row">
+      <button class="btn btn-primary" id="toLive">Continue to Live Script</button>
+    </div>
+  </section>
+
+  <!-- ============ LIVE ============ -->
+  <section class="panel" id="livePanel" data-panel="live" role="tabpanel">
+    <h2 class="section-title">Live Script</h2>
+    <div id="liveEmpty" class="empty-state">Your script will appear after you choose a script type on the Start tab.</div>
+
+    <div class="live-wrap" id="liveWrap" style="display:none;">
+      <aside class="live-col-side">
+        <p class="progress-pill" id="progressPill">Stage 1 of 9</p>
+        <ul class="stage-list" id="stageList"></ul>
+      </aside>
+
+      <div class="live-col-main">
+        <div class="find-box">
+          <input type="search" id="findInScript" placeholder="Find in script…" aria-label="Find in script" autocomplete="off" />
+        </div>
+        <div id="scriptStages"></div>
+        <div class="btn-row">
+          <button class="btn btn-primary" id="liveFinish">Finish call → Review</button>
+          <button class="btn btn-secondary" id="liveCopy">Copy full script</button>
+          <button class="btn btn-danger" id="liveReset">Reset call</button>
+        </div>
+      </div>
+
+      <aside class="live-col-side">
+        <div class="side-card" id="perfectSide" style="display:none;">
+          <h4>PERFECT checklist</h4>
+          <ul class="perfect" id="perfectList"></ul>
+          <div class="warn" id="dmWarn" style="display:none;">End the call and reschedule for a time when all decision makers can join.</div>
+        </div>
+        <div class="side-card">
+          <h4>Missing fields</h4>
+          <div id="missingPanel"></div>
+        </div>
+        <div class="side-card quick-notes">
+          <h4>Quick notes</h4>
+          <textarea id="quickNotes" placeholder="Anything you want to capture during the call…"></textarea>
+        </div>
+      </aside>
+    </div>
+  </section>
+
+  <!-- ============ REVIEW ============ -->
+  <section class="panel" id="reviewPanel" data-panel="review" role="tabpanel">
+    <h2 class="section-title">Review / Copy / Print</h2>
+    <div id="reviewEmpty" class="empty-state">Fill in your script first, then come back here to copy or print.</div>
+    <div id="reviewContent" style="display:none;">
+      <div class="review-meta" id="reviewMeta"></div>
+      <div class="card" id="reviewScript"></div>
+      <div class="btn-row">
+        <button class="btn btn-primary" id="reviewCopy">Copy full script</button>
+        <button class="btn btn-secondary" id="reviewPrint">Print script</button>
+        <button class="btn btn-danger" id="reviewReset">Reset session</button>
+      </div>
+      <div class="privacy-note" style="margin-top:16px;">
+        Everything is saved automatically in this browser only, with no account or server. "Reset session" clears this lead's call so you're ready for the next one, your Offer Setup stays put. Use it when you're done, especially on a shared device.
+      </div>
+    </div>
+  </section>
+
+</main>
+
+<!-- print-only render target -->
+<div id="printArea" aria-hidden="true"></div>
+
+<!-- mobile action bar -->
+<div class="action-bar" id="actionBar" role="navigation" aria-label="Step navigation">
+  <button class="btn btn-ghost" id="abBack" aria-label="Go to previous step">← Back</button>
+  <button class="btn btn-secondary" id="abCopy" aria-label="Copy script to clipboard">Copy</button>
+  <button class="btn btn-primary" id="abNext" aria-label="Go to next step">Next →</button>
+</div>
+
+<div class="saved-ind" style="position:fixed;left:14px;bottom:8px;z-index:50;" id="savedInd" aria-live="polite"></div>
+<div class="toast" id="toast" role="status" aria-live="polite"></div>
+
+<script>
+"use strict";
+/* ============================================================
+   STATE
+   ============================================================ */
+const STORAGE_KEY = "ptstackDiscoveryCallBuilder_v1";
+
+function blankState(){
+  return {
+    version:"1.0",
+    updatedAt:new Date().toISOString(),
+    selectedScript:null,           // "validated_offer" | "offer_validation"
+    offerFormat:"1:1 Coaching",
+    preCall:{},
+    offerSetup:{},
+    liveFields:{},
+    checklist:{},
+    notes:{},
+    quickNotes:"",
+    ui:{ activeTab:"start", activeStage:1, paymentPlanVisible:false, depositSectionVisible:false }
+  };
+}
+let state = blankState();
+
+/* token -> where its value lives */
+const TOKEN_MAP = {
+  // pre-call
+  LEAD_NAME:["preCall","leadName"], LEAD_LOCATION:["preCall","leadLocation"],
+  LEAD_GOAL:["preCall","leadGoal"], LEAD_STRUGGLE:["preCall","leadStruggle"],
+  LEAD_TIME_STRUGGLING:["preCall","leadTimeStruggling"], LEAD_TRIED:["preCall","leadTried"],
+  // offer
+  YOUR_PROGRAM_NAME:["offerSetup","programmeName"], YOUR_CREDIBILITY:["offerSetup","credibility"],
+  YOUR_OUTCOME:["offerSetup","mainOutcome"], PROGRAMME_LENGTH:["offerSetup","programmeLength"],
+  YOUR_INVESTMENT:["offerSetup","investment"], PAYMENT_PLAN:["offerSetup","paymentPlan"],
+  FUTURE_FULL_PRICE:["offerSetup","futureFullPrice"], SPOTS_LEFT:["offerSetup","spotsLeft"],
+  HOMEWORK_RESOURCE:["offerSetup","homework"], PROGRAMME_OUTLINE:["offerSetup","programmeOutline"],
+  PILLAR_1_NAME:["offerSetup","pillar1Name"], PILLAR_1_OUTCOME:["offerSetup","pillar1Outcome"], PILLAR_1_METHOD:["offerSetup","pillar1Method"],
+  PILLAR_2_NAME:["offerSetup","pillar2Name"], PILLAR_2_OUTCOME:["offerSetup","pillar2Outcome"], PILLAR_2_FOCUS:["offerSetup","pillar2Focus"],
+  PILLAR_3_START:["offerSetup","pillar3Start"], PILLAR_3_METHOD:["offerSetup","pillar3Method"], PILLAR_3_RESULT:["offerSetup","pillar3Result"],
+  TESTIMONIAL_NAME:["offerSetup","testimonialName"], TESTIMONIAL_NOTE:["offerSetup","testimonialNote"],
+  // live
+  LIVE_REAL_GOAL:["liveFields","LIVE_REAL_GOAL"], LIVE_WHY:["liveFields","LIVE_WHY"],
+  LIVE_COST_OF_INACTION:["liveFields","LIVE_COST_OF_INACTION"], LIVE_PERCEIVED_PROBLEM:["liveFields","LIVE_PERCEIVED_PROBLEM"],
+  LIVE_REAL_PROBLEM:["liveFields","LIVE_REAL_PROBLEM"], LIVE_IMPACT_SCORE:["liveFields","LIVE_IMPACT_SCORE"],
+  LIVE_OBJECTION:["liveFields","LIVE_OBJECTION"]
+};
+
+function tokenValue(tok){
+  const m = TOKEN_MAP[tok];
+  if(!m) return "";
+  const v = (state[m[0]] && state[m[0]][m[1]]) || "";
+  return String(v).trim();
+}
+/* what an empty placeholder shows on screen / in copy — a readable title, not the raw code */
+function emptyLabel(tok){ return "["+(TOKEN_LABEL[tok]||tok)+"]"; }
+function tokenGet(tok){ const m=TOKEN_MAP[tok]; return (state[m[0]] && state[m[0]][m[1]]) || ""; }
+function tokenSet(tok,val){ const m=TOKEN_MAP[tok]; if(!state[m[0]]) state[m[0]]={}; state[m[0]][m[1]]=val; }
+
+/* natural note-taking titles — used for missing-fields chips AND on-screen empty placeholders */
+const TOKEN_LABEL = {
+  LEAD_NAME:"Their name",LEAD_LOCATION:"Location",LEAD_GOAL:"Stated goal",LEAD_STRUGGLE:"Main struggle",
+  LEAD_TIME_STRUGGLING:"Time struggling",LEAD_TRIED:"What they've tried",
+  YOUR_PROGRAM_NAME:"Programme name",YOUR_CREDIBILITY:"Credibility",YOUR_OUTCOME:"Main outcome",
+  PROGRAMME_LENGTH:"Programme length",YOUR_INVESTMENT:"Investment",PAYMENT_PLAN:"Payment plan",
+  FUTURE_FULL_PRICE:"Future full price",SPOTS_LEFT:"Spots left",HOMEWORK_RESOURCE:"Homework resource",
+  PROGRAMME_OUTLINE:"Programme outline",
+  PILLAR_1_NAME:"Pillar 1 name",PILLAR_1_OUTCOME:"Pillar 1 outcome",PILLAR_1_METHOD:"Pillar 1 method",
+  PILLAR_2_NAME:"Pillar 2 name",PILLAR_2_OUTCOME:"Pillar 2 outcome",PILLAR_2_FOCUS:"Pillar 2 focus",
+  PILLAR_3_START:"Pillar 3 start",PILLAR_3_METHOD:"Pillar 3 method",PILLAR_3_RESULT:"Pillar 3 result",
+  TESTIMONIAL_NAME:"Testimonial name",TESTIMONIAL_NOTE:"Testimonial note",
+  LIVE_REAL_GOAL:"Real goal",LIVE_WHY:"Their why",LIVE_COST_OF_INACTION:"Cost of inaction",
+  LIVE_PERCEIVED_PROBLEM:"Perceived problem",LIVE_REAL_PROBLEM:"Real problem",
+  LIVE_IMPACT_SCORE:"Impact score",LIVE_OBJECTION:"Objection"
+};
+function groupOf(tok){
+  if(TOKEN_MAP[tok][0]==="preCall") return "Pre-call";
+  if(TOKEN_MAP[tok][0]==="offerSetup") return "Offer setup";
+  return "Live call";
+}
+const TOKEN_TAB = { preCall:"precall", offerSetup:"offer", liveFields:"live" };
+
+/* ============================================================
+   SCRIPT DATA  (hardcoded, no AI)
+   block kinds: t=script line, d=direction, live=inline input,
+   score=impact input, checklist=PERFECT, pay=payment plan,
+   deposit=deposit section, warnDM=decision-maker conditional
+   ============================================================ */
+const SCRIPTS = {
+  validated_offer:{
+    title:"Script A — Validated Offer",
+    stages:[
+      {n:1,title:"Small Talk",guide:"Always answer positively. Be warm and excited. Build rapport before anything else.",blocks:[
+        ["t","Hey [LEAD_NAME], how's your day been so far?"],
+        ["t","Where are you calling from?"],
+        ["t","Ah nice, I love [LEAD_LOCATION]."]
+      ]},
+      {n:2,title:"Setting Expectations",guide:"Cut small talk here. Be confident and direct. You are the expert.",blocks:[
+        ["t","OK great. So we're here today to talk about how [YOUR_PROGRAM_NAME] can help you [LEAD_GOAL]."],
+        ["t","I have a few questions on my side and then I'm sure you'll have a few on yours, so we can figure out if this is a 100% match on both ends. Cool if I get into it?"],
+        ["t","Great. So I saw in your application that [LEAD_STRUGGLE] is your priority right now. Can you tell me a bit more about why that is?"],
+        ["live","LIVE_PERCEIVED_PROBLEM","What they think their problem is (in their words)"]
+      ]},
+      {n:3,title:"Qualification — PERFECT Framework",guide:"Work through these questions before making any offer. If they don't tick all the boxes, don't invite them to join.",blocks:[
+        ["t","So [LEAD_NAME], why do you want to [LEAD_GOAL]?"],
+        ["live","LIVE_REAL_GOAL","Real goal (in their words)"],
+        ["live","LIVE_WHY","Their why (the deeper reason)"],
+        ["t","And how long have you been trying to get there?"],
+        ["live","LEAD_TIME_STRUGGLING","Time struggling (their answer)"],
+        ["t","What have you tried so far to [LEAD_GOAL]?"],
+        ["note","A3_tried","What they've tried"],
+        ["t","And how satisfied have you felt with those results?"],
+        ["note","A3_satisfaction","How satisfied they feel"],
+        ["d","Summarise what they've told you back to them."],
+        ["t","So, all in all, your goal is [LIVE_REAL_GOAL] but [LEAD_STRUGGLE] is holding you back from [LIVE_WHY]. Is that right?"],
+        ["t","How much longer can you keep doing this?"],
+        ["note","A3_how_much_longer","Their answer"],
+        ["t","Why is right now a good time to get started?"],
+        ["note","A3_why_now","Their answer"],
+        ["checklist"]
+      ]},
+      {n:4,title:"Permission + Build Credibility",guide:"Transition here once all qualification boxes are ticked.",blocks:[
+        ["t","OK great, so I've heard everything I need to hear. Are you open to some honest feedback?"],
+        ["t","And before I go into that, is there anything else you think I should know?"],
+        ["note","A4_anything_else","Anything else they mention"],
+        ["t","And how is that affecting the rest of your life?"],
+        ["note","A4_cost_of_inaction","How it's affecting their life (the cost of staying stuck)"],
+        ["t","Amazing. And look, [LEAD_NAME], this isn't coming from theory, but from [YOUR_CREDIBILITY]. I'm not telling you this to impress you, but to impress on you that I know what's working and it's not just some random theory. Does that make sense?"]
+      ]},
+      {n:5,title:"Real Problem Presentation",guide:"Get their buy-in on your way of doing things. You diagnose the real problem here. The box below is pre-filled, edit it to fit what you heard, then deliver the lines.",blocks:[
+        ["live","LIVE_REAL_PROBLEM","The real problem you're diagnosing (pre-filled, edit to fit)"],
+        ["t","So, I totally get that you believe your problem is [LIVE_PERCEIVED_PROBLEM] and that's why you can't [LEAD_GOAL]. But what I want to challenge you on is that your real problem is actually [LIVE_REAL_PROBLEM]."],
+        ["t","The biggest challenge with [LEAD_GOAL], despite all the information out there, is there is no real structure or accountability keeping you on track."],
+        ["t","What that means for you is two things."],
+        ["t","One: if you don't address [LIVE_REAL_PROBLEM], you will not be able to [LEAD_GOAL]."],
+        ["t","Two: if you keep doing what you're doing, you are going to spend another [LEAD_TIME_STRUGGLING] in the same place. And that's not your end goal, right? Your end goal is [LIVE_WHY]."],
+        ["t","Does that make sense?"]
+      ]},
+      {n:6,title:"Our Method + Proof",guide:"Show them the path forward. Future pace the result. Make it feel achievable.",blocks:[
+        ["t","So what I would do if I were you, based on [YOUR_CREDIBILITY], is focus on [LIVE_REAL_PROBLEM]. Making sure we are working on [LIVE_REAL_PROBLEM] in a way that ultimately allows you to [LEAD_GOAL] and [LIVE_WHY]. Which is what you want, right?"],
+        ["t","And as you start to focus on fixing this, what you're going to find is that [YOUR_OUTCOME] starts to happen as a natural byproduct. Do you know what I mean?"],
+        ["d","Share a relevant testimonial here."],
+        ["t","This actually reminds me of a client I worked with who was in a very similar situation. [TESTIMONIAL_NOTE]"],
+        ["t","So, at this point, what questions do you have for me? I can walk you through our exact process A to Z if you'd like. You let me know where you want to go."]
+      ]},
+      {n:7,title:"Programme Pillars",guide:"Walk through three core pillars. Put the one they care most about first. Keep pillar two brief. Close pillar three with a story.",blocks:[
+        ["t","OK great. So grab a pen and write down 1, 2 and 3."],
+        ["t","The first pillar is [PILLAR_1_NAME]. This is where we [PILLAR_1_OUTCOME]. The way we do that is [PILLAR_1_METHOD]. Does that make sense?"],
+        ["t","This is all delivered over [PROGRAMME_LENGTH]. Any questions on pillar 1?"],
+        ["t","Great. Pillar 2 is [PILLAR_2_NAME]. This is where we [PILLAR_2_OUTCOME]. We are super focused on [PILLAR_2_FOCUS] here. Makes sense?"],
+        ["t","And pillar 3. Let me give you an example. A client of mine started at [PILLAR_3_START]. We did [PILLAR_3_METHOD]. Now they are [PILLAR_3_RESULT]. That's what pillar 3 is about."],
+        ["t","How are you going to feel once you're [LIVE_REAL_GOAL]?"]
+      ]},
+      {n:8,title:"Impact Scale",guide:"Read the score honestly. It decides whether you move to the offer or loop back.",blocks:[
+        ["t","So on a scale of 1 to 10, how do you feel about this programme? With 1 being this isn't for me at all, and 10 being this is exactly what I need."],
+        ["score"]
+      ]},
+      {n:9,title:"Investment + Objection Handling",guide:"Only reach this stage if the impact score is 8 or above and they've confirmed it is the right time.",blocks:[
+        ["t","So after speaking with you today, I am confident I can help you go from [LEAD_STRUGGLE] to [LIVE_REAL_GOAL]. I would love to officially invite you to work with me."],
+        ["t","Usually at this point most people want to go over the investment. But I'll leave that up to you. Where do you want to take this conversation?"],
+        ["t","OK. So the investment for [YOUR_PROGRAM_NAME] is [YOUR_INVESTMENT]."],
+        ["d","Stop talking. Let them respond."],
+        ["live","LIVE_OBJECTION","Objection / response (typing 'afford', 'price', 'think' etc. opens the payment plan)"],
+        ["pay"]
+      ]}
+    ]
+  },
+
+  offer_validation:{
+    title:"Script B — Offer Validation",
+    stages:[
+      {n:1,title:"Small Talk",guide:"Warm and easy. Get them comfortable.",blocks:[
+        ["t","Hey [LEAD_NAME], how's your day been so far?"],
+        ["t","Where are you calling from?"],
+        ["t","Ah nice, I love [LEAD_LOCATION]."]
+      ]},
+      {n:2,title:"Setting Expectations",guide:"Frame the call as clarity plus fit. Outline the structure.",blocks:[
+        ["t","So we are on this call today to give you some clarity and to see if you are a good fit to be one of the people I work extremely closely with. I want to help you [YOUR_OUTCOME], even if you feel stuck and hopeless right now."],
+        ["t","On these calls I like to have a structure. Is it OK if I outline it for you?"],
+        ["t","Great. First I want to get clear on what your goals are, not just in the next few months but over the next 6 to 12 months. Then I want to understand what's happening right now, what's working, what's not, and what's slowing you down. And then once I know where you are and where you want to get to, I can identify the gap and see how we can bridge it. If [YOUR_PROGRAM_NAME] is the right bridge, we can talk about how to get started. How does that sound?"]
+      ]},
+      {n:3,title:"Finding Their Why",guide:"This is the core research section. Take notes on everything they say. Capture the goal in their own words, not just what they put on the form.",blocks:[
+        ["t","So [LEAD_NAME], my first question is, why do you want to [LEAD_GOAL]?"],
+        ["opt",[
+          "What made right now the moment you decided to do something about this?",
+          "If you hit that, what actually changes for you day to day?",
+          "And why does that matter to you specifically?"
+        ]],
+        ["live","LIVE_REAL_GOAL","Real goal (in their words)"],
+        ["live","LIVE_WHY","Their why (the deeper reason)"],
+        ["t","Amazing. So you want [LIVE_REAL_GOAL] and [LIVE_WHY]. Is there anything else?"],
+        ["note","B3_anything_else","Anything else they add"],
+        ["t","How long have you been trying to achieve [LIVE_REAL_GOAL]?"],
+        ["live","LEAD_TIME_STRUGGLING","Time struggling (their answer)"],
+        ["t","And what have you done so far to try and get there?"],
+        ["live","LEAD_TRIED","What they've tried"],
+        ["t","So you've tried [LEAD_TRIED] but it didn't work out. And instead it cost you [LEAD_TIME_STRUGGLING]. How satisfied do you feel about that?"],
+        ["note","B3_satisfaction","How satisfied they feel"],
+        ["d","Now summarise their situation back to them using what they told you."],
+        ["live","LIVE_PERCEIVED_PROBLEM","What they think is holding them back"],
+        ["t","So, all in all, your goals are [LIVE_REAL_GOAL] but [LIVE_PERCEIVED_PROBLEM] is holding you back from [LIVE_WHY]. Is that right?"],
+        ["t","How much longer can you keep doing this?"],
+        ["note","B3_how_much_longer","Their answer"],
+        ["t","Why is right now a good time for you to get started?"],
+        ["note","B3_why_now","Their answer"],
+        ["t","That's great. And you're right. There will never be a better time than now."],
+        ["t","Just so I have the full picture, who usually makes the financial decisions in this area?"],
+        ["note","B3_decision_maker","Who decides, and are they on the call"],
+        ["warnDM"],
+        ["t","You really remind me of [TESTIMONIAL_NAME]. [TESTIMONIAL_NOTE]"],
+        ["t","Is there anything else I should know?"],
+        ["note","B3_anything_should_know","Their answer"]
+      ]},
+      {n:4,title:"Build Credibility",guide:"Earn the right to challenge them.",blocks:[
+        ["t","Amazing. So are you, [LEAD_NAME], open to some honest feedback on where you are right now?"],
+        ["t","Great. And look, this isn't coming from theory, but from [YOUR_CREDIBILITY]. I'm not saying this to impress you, but to impress on you that I know what's actually working. Does that make sense?"]
+      ]},
+      {n:5,title:"Impact Switch",guide:"Reframe the perceived problem into the real one.",blocks:[
+        ["live","LIVE_REAL_PROBLEM","The real problem (smart default below, editable)"],
+        ["t","I totally get that you believe your problem is [LIVE_PERCEIVED_PROBLEM] and that's why you can't [LEAD_GOAL]. But what I want to challenge you on is that your real problem is [LIVE_REAL_PROBLEM]."],
+        ["t","The biggest challenge with [LEAD_GOAL], despite all the resources out there, is there's no personalised structure built around your specific situation."],
+        ["t","What that means for you is two things."],
+        ["t","One, if you don't address [LIVE_REAL_PROBLEM], you will not be able to [LEAD_GOAL]."],
+        ["t","Two, if you keep doing what you've been doing, you are going to spend another [LEAD_TIME_STRUGGLING] in the same place. And that's not your goal, right? Your goal is [LIVE_WHY]."],
+        ["t","Does that make sense?"]
+      ]},
+      {n:6,title:"Proof + Programme Outline",guide:"Point the way and outline the offer you're validating.",blocks:[
+        ["t","So what I would do if I were you, based on [YOUR_CREDIBILITY], is focus on [LIVE_REAL_PROBLEM]. Making sure you're working on that in a way that ultimately allows you to [LEAD_GOAL] and [LIVE_WHY]. Which is what you want, right?"],
+        ["t","So at this point, what questions do you have for me? I can walk you through our process A to Z if you like. You let me know."],
+        ["t","[YOUR_PROGRAM_NAME] works like this: [PROGRAMME_OUTLINE]"],
+        ["t","How does that sound?"]
+      ]},
+      {n:7,title:"Impact Scale",guide:"Read the score honestly. It decides whether you move to the offer or loop back.",blocks:[
+        ["t","So on a scale of 1 to 10, how do you feel about this? With 1 being this won't help me at all, and 10 being this is exactly what I need."],
+        ["score"]
+      ]},
+      {n:8,title:"Investment + Objection Handling",guide:"Only proceed if impact score is 8+ and they confirmed it is the right time.",blocks:[
+        ["t","So after speaking with you today, I'm confident I can help you go from [LEAD_STRUGGLE] to [LIVE_REAL_GOAL]."],
+        ["t","I have two options for you."],
+        ["t","The first is my full price. This is for people who aren't quite ready to take the leap and want to let more time go by. The investment for those people is [FUTURE_FULL_PRICE]."],
+        ["t","And then I have a second option which I am offering right now, before I go to full price. This is for people who are ready to stop struggling with [LEAD_STRUGGLE] and finally take the steps to [LIVE_REAL_GOAL]. Because I know you're ready, I've brought the investment down. Your investment to get started today is [YOUR_INVESTMENT]."],
+        ["t","So what's better for you, credit or debit?"],
+        ["d","Stop talking. Let them respond."],
+        ["live","LIVE_OBJECTION","Objection / response (typing 'afford', 'price', 'think' etc. opens the deposit section)"],
+        ["deposit"]
+      ]}
+    ]
+  }
+};
+
+const PERFECT_ITEMS = [
+  {key:"pain",     text:"They have named a clear pain or goal that is a current priority."},
+  {key:"proof",    text:"They have seen at least one testimonial or proof of results."},
+  {key:"success",  text:"They have described what success specifically looks like for them."},
+  {key:"icp",      text:"They match the ideal client profile."},
+  {key:"decision", text:"Every decision maker is on this call."},
+  {key:"tried",    text:"They have already tried to solve this and it hasn't worked."},
+  {key:"ready",    text:"They are ready to start now or in line with the programme start date."}
+];
+
+const PAY_TRIGGER_WORDS = ["afford","expensive","money","price","think","budget","later"];
+
+/* ============================================================
+   HELPERS
+   ============================================================ */
+const $  = s => document.querySelector(s);
+const $$ = s => Array.from(document.querySelectorAll(s));
+function esc(s){return String(s).replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));}
+
+let saveTimer=null;
+function scheduleSave(){
+  clearTimeout(saveTimer);
+  saveTimer=setTimeout(()=>{
+    state.updatedAt=new Date().toISOString();
+    try{ localStorage.setItem(STORAGE_KEY,JSON.stringify(state)); }catch(e){}
+    flashSaved();
+  },300);
+}
+function flashSaved(){
+  const el=$("#savedInd");
+  el.textContent="Saved locally";
+  el.classList.add("flash");
+  setTimeout(()=>el.classList.remove("flash"),900);
+}
+function toast(msg){
+  const t=$("#toast");t.textContent=msg;t.classList.add("show");
+  clearTimeout(t._tmr);t._tmr=setTimeout(()=>t.classList.remove("show"),1800);
+}
+function activeScript(){ return state.selectedScript ? SCRIPTS[state.selectedScript] : null; }
+
+/* turn "[TOKEN] text" into html with placeholder spans */
+function lineToHtml(text){
+  return esc(text).replace(/\[([A-Z0-9_]+)\]/g,(m,tok)=>{
+    if(!TOKEN_MAP[tok]) return m;
+    const v=tokenValue(tok);
+    if(v) return '<span class="ph filled" data-token="'+tok+'">'+esc(v)+'</span>';
+    return '<span class="ph empty" data-token="'+tok+'">'+esc(emptyLabel(tok))+'</span>';
+  });
+}
+/* plain-text render for copy/print */
+function lineToText(text){
+  return text.replace(/\[([A-Z0-9_]+)\]/g,(m,tok)=>{
+    if(!TOKEN_MAP[tok]) return m;
+    const v=tokenValue(tok);
+    return v ? v : emptyLabel(tok); // keep unfilled placeholders visible, readably
+  });
+}
+
+/* update every placeholder span in place (no re-render, keeps focus) */
+function updatePlaceholders(){
+  $$("#scriptStages .ph").forEach(span=>{
+    const tok=span.getAttribute("data-token");
+    const v=tokenValue(tok);
+    if(v){ span.className="ph filled"; span.textContent=v; }
+    else { span.className="ph empty"; span.textContent=emptyLabel(tok); }
+  });
+  renderMissing();
+}
+
+/* smart default for real problem */
+function smartRealProblemDefault(){
+  if(state.liveFields.LIVE_REAL_PROBLEM) return;
+  if((state.preCall.leadStruggle||"").trim()){
+    state.liveFields.LIVE_REAL_PROBLEM="lack of structure, accountability, and a plan that fits your life";
+  }
+}
+
+/* ============================================================
+   TAB NAVIGATION
+   ============================================================ */
+const TAB_ORDER=["start","precall","offer","live","review"];
+function setTab(tab){
+  if(TAB_ORDER.indexOf(tab)===-1) tab="start";
+  state.ui.activeTab=tab;
+  $$(".tab-btn").forEach(b=>b.setAttribute("aria-selected", b.dataset.tab===tab?"true":"false"));
+  $$(".panel").forEach(p=>p.classList.toggle("active", p.dataset.panel===tab));
+  $("#mobileTab").value=tab;
+  if(tab==="live") renderLive();
+  if(tab==="review") renderReview();
+  window.scrollTo({top:0,behavior:"smooth"});
+  scheduleSave();
+}
+$$(".tab-btn").forEach(b=>b.addEventListener("click",()=>setTab(b.dataset.tab)));
+$("#mobileTab").addEventListener("change",e=>setTab(e.target.value));
+
+/* ============================================================
+   START SCREEN
+   ============================================================ */
+function refreshStart(){
+  $("#cardA").setAttribute("aria-pressed", state.selectedScript==="validated_offer");
+  $("#cardB").setAttribute("aria-pressed", state.selectedScript==="offer_validation");
+  $("#formatCard").style.display = state.selectedScript==="validated_offer" ? "block":"none";
+  $$("#formatRow .seg").forEach(s=>s.setAttribute("aria-pressed", s.dataset.format===state.offerFormat));
+  const ready = state.selectedScript==="offer_validation" ||
+                (state.selectedScript==="validated_offer" && !!state.offerFormat);
+  $("#toPrecall").disabled=!ready;
+}
+function chooseScript(scriptKey){
+  if(state.selectedScript===scriptKey){ refreshStart(); return; }
+  state.selectedScript=scriptKey;
+  if(scriptKey==="validated_offer" && !state.offerFormat) state.offerFormat="1:1 Coaching";
+  state.ui.activeStage=1;
+  state.ui.paymentPlanVisible=false; state.ui.depositSectionVisible=false;
+  refreshStart();
+  if(state.ui.activeTab==="live") renderLive();
+  scheduleSave();
+  toast(scriptKey==="validated_offer" ? "Switched to Script A. Your details are saved." : "Switched to Script B. Your details are saved.");
+}
+$("#cardA").addEventListener("click",()=>chooseScript("validated_offer"));
+$("#cardB").addEventListener("click",()=>chooseScript("offer_validation"));
+$$("#formatRow .seg").forEach(s=>s.addEventListener("click",()=>{ state.offerFormat=s.dataset.format; refreshStart(); scheduleSave(); }));
+$("#toPrecall").addEventListener("click",()=>setTab("precall"));
+$("#toOffer").addEventListener("click",()=>setTab("offer"));
+$("#toLive").addEventListener("click",()=>setTab("live"));
+
+/* ============================================================
+   BOUND FORM FIELDS (pre-call + offer)
+   ============================================================ */
+function bindFields(){
+  $$("[data-store]").forEach(el=>{
+    const store=el.dataset.store, key=el.dataset.key;
+    if(state[store] && state[store][key]!=null) el.value=state[store][key];
+    el.addEventListener("input",()=>{
+      state[store][key]=el.value;
+      if(store==="preCall" && key==="leadStruggle") smartRealProblemDefault();
+      updatePlaceholders();
+      scheduleSave();
+    });
+  });
+}
+$("#pcClear").addEventListener("click",()=>{
+  state.preCall={};
+  $$('[data-store="preCall"]').forEach(el=>el.value="");
+  updatePlaceholders(); scheduleSave(); toast("Pre-call fields cleared.");
+});
+
+/* ============================================================
+   LIVE SCRIPT RENDER
+   ============================================================ */
+function renderLive(){
+  const sc=activeScript();
+  if(!sc){ $("#liveEmpty").style.display="block"; $("#liveWrap").style.display="none"; return; }
+  $("#liveEmpty").style.display="none"; $("#liveWrap").style.display=window.innerWidth<=1080?"flex":"grid";
+  smartRealProblemDefault();
+
+  const total=sc.stages.length;
+  if(state.ui.activeStage>total) state.ui.activeStage=1;
+  $("#progressPill").textContent="Stage "+state.ui.activeStage+" of "+total;
+
+  // side stage list
+  $("#stageList").innerHTML = sc.stages.map(st=>{
+    const cls = (st.n===state.ui.activeStage?"current ":"") + (state.ui["done_"+st.n]?"done":"");
+    return '<li><button class="stage-jump '+cls+'" data-stage="'+st.n+'"><span class="sn">'+st.n+'</span>'+esc(st.title)+'</button></li>';
+  }).join("");
+  $$("#stageList .stage-jump").forEach(b=>b.addEventListener("click",()=>jumpToStage(+b.dataset.stage)));
+
+  // stage cards
+  const wrap=$("#scriptStages");
+  wrap.innerHTML="";
+  sc.stages.forEach(st=>{
+    const open = st.n===state.ui.activeStage;
+    const card=document.createElement("div");
+    card.className="stage"+(open?" current":"");
+    card.setAttribute("data-open",open?"true":"false");
+    card.setAttribute("data-stage",st.n);
+
+    let body='<button class="stage-head" data-stage="'+st.n+'"><span class="badge-num">'+st.n+'</span><h3>'+esc(st.title)+'</h3><span class="chev">▼</span></button><div class="stage-body">';
+    if(st.guide) body+='<p class="guide">'+esc(st.guide)+'</p>';
+
+    st.blocks.forEach((blk,i)=>{
+      const kind=blk[0];
+      if(kind==="t")      body+='<p class="script-line">'+lineToHtml(blk[1])+'</p>';
+      else if(kind==="d") body+='<p class="direction">'+esc(blk[1])+'</p>';
+      else if(kind==="live") body+=liveInputHtml(blk[1],blk[2]);
+      else if(kind==="note") body+=noteInputHtml(blk[1],blk[2]);
+      else if(kind==="opt")  body+=optHtml(blk[1]);
+      else if(kind==="checklist") body+=checklistHtml();
+      else if(kind==="warnDM") body+=warnDMHtml();
+      else if(kind==="score") body+=scoreHtml();
+      else if(kind==="pay")   body+=payHtml(false);
+      else if(kind==="deposit") body+=payHtml(true);
+    });
+
+    body+='<div class="stage-complete-row"><input type="checkbox" id="done_'+st.n+'" '+(state.ui["done_"+st.n]?"checked":"")+'><label for="done_'+st.n+'">Mark stage complete</label></div>';
+    body+='</div>';
+    card.innerHTML=body;
+    wrap.appendChild(card);
+  });
+
+  // wire stage heads (collapse/expand)
+  $$("#scriptStages .stage-head").forEach(h=>h.addEventListener("click",()=>{
+    const st=+h.dataset.stage, card=h.closest(".stage");
+    const isOpen=card.getAttribute("data-open")==="true";
+    card.setAttribute("data-open", isOpen?"false":"true");
+    if(!isOpen){ state.ui.activeStage=st; syncStageHighlight(); }
+  }));
+  // complete checkboxes
+  $$('#scriptStages [id^="done_"]').forEach(cb=>cb.addEventListener("change",()=>{
+    state.ui["done_"+cb.id.split("_")[1]]=cb.checked; renderStageListOnly(); scheduleSave();
+  }));
+
+  wireLiveInputs();
+  wireNotes();
+  wireChecklist();
+  wireScore();
+  wirePay();
+  renderMissing();
+  perfectSideVisibility();
+}
+
+function renderStageListOnly(){
+  const sc=activeScript(); if(!sc) return;
+  $("#stageList").innerHTML = sc.stages.map(st=>{
+    const cls=(st.n===state.ui.activeStage?"current ":"")+(state.ui["done_"+st.n]?"done":"");
+    return '<li><button class="stage-jump '+cls+'" data-stage="'+st.n+'"><span class="sn">'+st.n+'</span>'+esc(st.title)+'</button></li>';
+  }).join("");
+  $$("#stageList .stage-jump").forEach(b=>b.addEventListener("click",()=>jumpToStage(+b.dataset.stage)));
+}
+function syncStageHighlight(){
+  const total=activeScript().stages.length;
+  $("#progressPill").textContent="Stage "+state.ui.activeStage+" of "+total;
+  $$("#scriptStages .stage").forEach(c=>c.classList.toggle("current",+c.dataset.stage===state.ui.activeStage));
+  renderStageListOnly(); scheduleSave();
+}
+function jumpToStage(n){
+  state.ui.activeStage=n;
+  const card=$('#scriptStages .stage[data-stage="'+n+'"]');
+  if(card){ card.setAttribute("data-open","true"); card.scrollIntoView({behavior:"smooth",block:"start"}); }
+  syncStageHighlight();
+}
+
+/* ---- inline capture input (binds to any token's real storage) ---- */
+function liveInputHtml(field,label){
+  label = label || TOKEN_LABEL[field] || field;
+  const long = ["LIVE_REAL_PROBLEM","LIVE_OBJECTION","LIVE_WHY","LIVE_COST_OF_INACTION","LIVE_PERCEIVED_PROBLEM","LIVE_REAL_GOAL","LEAD_TRIED"].indexOf(field)>-1;
+  const val=esc(tokenGet(field));
+  const ctrl = long
+    ? '<textarea data-live="'+field+'">'+val+'</textarea>'
+    : '<input type="text" data-live="'+field+'" value="'+val+'">';
+  return '<div class="live-input"><label>'+esc(label)+'</label>'+ctrl+'</div>';
+}
+function wireLiveInputs(){
+  $$('#scriptStages [data-live]').forEach(el=>{
+    el.addEventListener("input",()=>{
+      const tok=el.dataset.live;
+      tokenSet(tok, el.value);
+      syncFormField(tok);
+      if(tok==="LIVE_OBJECTION") maybeOpenPay(el.value);
+      updatePlaceholders(); scheduleSave();
+    });
+  });
+}
+/* keep the Pre-Call / Offer form field in sync when edited live */
+function syncFormField(tok){
+  const m=TOKEN_MAP[tok];
+  const f=$('[data-store="'+m[0]+'"][data-key="'+m[1]+'"]');
+  if(f) f.value=state[m[0]][m[1]];
+}
+/* ---- free-text answer/notes box (no placeholder, just capture) ---- */
+function noteInputHtml(id,label){
+  const val=esc((state.notes&&state.notes[id])||"");
+  return '<div class="live-input note-input"><label>'+esc(label)+'</label><textarea data-note="'+id+'">'+val+'</textarea></div>';
+}
+function wireNotes(){
+  $$('#scriptStages [data-note]').forEach(el=>{
+    el.addEventListener("input",()=>{ if(!state.notes) state.notes={}; state.notes[el.dataset.note]=el.value; scheduleSave(); });
+  });
+}
+/* ---- optional follow-up prompts ---- */
+function optHtml(lines){
+  return '<div class="opt-block"><div class="opt-label">Optional follow-ups, if they don\'t give a straight answer</div>'+
+    lines.map(l=>'<p class="opt-q">'+lineToHtml(l)+'</p>').join("")+'</div>';
+}
+
+/* ---- PERFECT checklist ---- */
+function checklistHtml(){
+  return '<ul class="perfect" data-inline-perfect>'+PERFECT_ITEMS.map(it=>
+    '<li><input type="checkbox" id="pf_'+it.key+'" data-perfect="'+it.key+'" '+(state.checklist[it.key]?"checked":"")+'>'+
+    '<label for="pf_'+it.key+'">'+esc(it.text)+'</label></li>').join("")+
+    '</ul><div class="warn" data-inline-dmwarn style="display:'+(state.checklist.decision===false||state.checklist.decision===undefined?"flex":"none")+';">End the call and reschedule for a time when all decision makers can join.</div>';
+}
+function wireChecklist(){
+  $$('#scriptStages [data-perfect]').forEach(cb=>cb.addEventListener("change",()=>{
+    state.checklist[cb.dataset.perfect]=cb.checked;
+    syncPerfect(); scheduleSave();
+  }));
+}
+function syncPerfect(){
+  // mirror into side panel
+  const sideList=$("#perfectList");
+  if(sideList){
+    sideList.innerHTML=PERFECT_ITEMS.map(it=>
+      '<li><input type="checkbox" data-perfect-side="'+it.key+'" '+(state.checklist[it.key]?"checked":"")+'>'+
+      '<label>'+esc(it.text)+'</label></li>').join("");
+    $$('[data-perfect-side]').forEach(cb=>cb.addEventListener("change",()=>{
+      state.checklist[cb.dataset.perfectSide]=cb.checked;
+      // reflect back into inline boxes
+      const inline=document.getElementById("pf_"+cb.dataset.perfectSide);
+      if(inline) inline.checked=cb.checked;
+      syncPerfect(); scheduleSave();
+    }));
+  }
+  const showWarn = state.checklist.decision===false || state.checklist.decision===undefined;
+  $$('[data-inline-dmwarn]').forEach(w=>w.style.display=showWarn?"flex":"none");
+  const sideWarn=$("#dmWarn"); if(sideWarn) sideWarn.style.display=showWarn?"flex":"none";
+}
+function perfectSideVisibility(){
+  const isA=state.selectedScript==="validated_offer";
+  $("#perfectSide").style.display=isA?"block":"none";
+  if(isA) syncPerfect();
+}
+
+/* ---- Script B decision-maker warning ---- */
+function warnDMHtml(){
+  return '<div class="warn">If the decision maker is not on the call: reschedule for a time when they can join too. End call and book follow-up.</div>';
+}
+
+/* ---- impact score ---- */
+function scoreHtml(){
+  return '<div class="score-row"><input type="number" min="1" max="10" data-score value="'+esc(state.liveFields.LIVE_IMPACT_SCORE||"")+'" aria-label="Impact score 1 to 10"><span style="color:var(--color-slate);font-size:14px;">out of 10</span></div>'+
+         '<div class="score-error" data-score-err style="display:none;">Enter a number from 1 to 10.</div>'+
+         '<div data-score-prompt></div>';
+}
+function wireScore(){
+  const inp=$('#scriptStages [data-score]'); if(!inp) return;
+  inp.addEventListener("input",()=>{ state.liveFields.LIVE_IMPACT_SCORE=inp.value; renderScorePrompt(); updatePlaceholders(); scheduleSave(); });
+  renderScorePrompt();
+}
+function renderScorePrompt(){
+  const wrap=$('#scriptStages [data-score-prompt]'), err=$('#scriptStages [data-score-err]');
+  if(!wrap) return;
+  const raw=(state.liveFields.LIVE_IMPACT_SCORE||"").toString().trim();
+  err.style.display="none"; wrap.innerHTML="";
+  if(raw==="") return;
+  const n=Number(raw);
+  if(!Number.isInteger(n)||n<1||n>10){ err.style.display="block"; return; }
+  if(n<8){
+    wrap.innerHTML='<div class="score-prompt low">"Oh wow, that\'s low. Why so low?"</div>'+
+      '<p class="script-line" style="margin-top:10px;">"Interesting. What would need to be true for this to be a 9 or 10? What\'s in the way?"</p>'+
+      '<div class="live-input"><label>What\'s in the way / objection notes — then loop back to handle it</label><textarea data-live="LIVE_OBJECTION">'+esc(state.liveFields.LIVE_OBJECTION||"")+'</textarea></div>';
+    const ta=wrap.querySelector('[data-live="LIVE_OBJECTION"]');
+    ta.addEventListener("input",()=>{ state.liveFields.LIVE_OBJECTION=ta.value; maybeOpenPay(ta.value); updatePlaceholders(); scheduleSave(); });
+  } else {
+    wrap.innerHTML='<div class="score-prompt high">"Love it. Is there anything keeping you less than 100% certain this is the right thing and that now is the right time?"</div>';
+  }
+}
+
+/* ---- payment / deposit section ---- */
+function payHtml(isDeposit){
+  const visible = isDeposit ? state.ui.depositSectionVisible : state.ui.paymentPlanVisible;
+  const btnLabel = isDeposit ? "Show Deposit Section" : "Show Payment Plan";
+  let inner;
+  if(isDeposit){
+    inner='<h4>Payment Plan + Deposit Section</h4>'+
+      '<p class="script-line">Ah OK, no problem. Just to clarify, you\'re saying this is something you really want, right?</p>'+
+      '<p class="script-line">I only have '+lineToHtml("[SPOTS_LEFT]")+' spots left at this investment and I\'m not saying that to pressure you. I have more calls this week and I\'m not worried about filling the spot. This is about what you want. If you\'re serious, I can hold your spot for a small deposit. How does that sound?</p>'+
+      '<p class="script-line">The deposit to hold your spot is '+lineToHtml("[PAYMENT_PLAN]")+'. And I\'ll send you '+lineToHtml("[HOMEWORK_RESOURCE]")+' to get started while we sort the rest.</p>'+
+      '<div class="warn">If a deposit is taken: schedule the follow-up call now, before ending this call. Maximum 1 week out.</div>';
+  } else {
+    inner='<h4>Payment Plan Section</h4>'+
+      '<p class="script-line">Just to clarify, are you in a "should I do this" place, or a "how can I make this work" place?</p>'+
+      '<p class="script-line">Got it. Look, most clients pay in full. But for certain people where it\'s really just about making it work financially, we do break it up. Are you open to exploring that?</p>'+
+      '<p class="script-line">OK great. Can we have an honest conversation about what\'s available to you so I can see if there\'s a way to make this happen now?</p>'+
+      '<p class="script-line">So in the next 30 days, how much cash flow is coming in total?</p>'+
+      '<p class="script-line">And after expenses, what\'s left?</p>'+
+      '<p class="script-line">What do you have available right now in savings?</p>'+
+      '<p class="script-line">And just so I have the full picture, what credit do you have available?</p>'+
+      '<p class="script-line">OK. I don\'t think you should drain your savings or go into debt for this. But I also know your goals matter to you and doing nothing isn\'t the answer either. So I\'d be willing to get you started for '+lineToHtml("[PAYMENT_PLAN]")+' down and work out the rest on a plan. Is that something you\'re willing to move forward with right now?</p>';
+  }
+  return '<div class="pay-toggle"><button class="btn btn-secondary" data-pay-toggle="'+(isDeposit?"deposit":"plan")+'">'+btnLabel+'</button></div>'+
+         '<div class="pay-section" data-pay-section="'+(isDeposit?"deposit":"plan")+'" style="display:'+(visible?"block":"none")+';">'+inner+'</div>';
+}
+function wirePay(){
+  $$('#scriptStages [data-pay-toggle]').forEach(b=>b.addEventListener("click",()=>{
+    const which=b.dataset.payToggle;
+    if(which==="deposit") state.ui.depositSectionVisible=!state.ui.depositSectionVisible;
+    else state.ui.paymentPlanVisible=!state.ui.paymentPlanVisible;
+    applyPayVisibility(); scheduleSave();
+  }));
+}
+function applyPayVisibility(){
+  const plan=$('#scriptStages [data-pay-section="plan"]');
+  const dep=$('#scriptStages [data-pay-section="deposit"]');
+  if(plan) plan.style.display=state.ui.paymentPlanVisible?"block":"none";
+  if(dep)  dep.style.display=state.ui.depositSectionVisible?"block":"none";
+}
+function maybeOpenPay(text){
+  const t=(text||"").toLowerCase();
+  if(PAY_TRIGGER_WORDS.some(w=>t.includes(w))){
+    if(state.selectedScript==="offer_validation") state.ui.depositSectionVisible=true;
+    else state.ui.paymentPlanVisible=true;
+    applyPayVisibility();
+  }
+}
+
+/* ---- missing fields panel ---- */
+function renderMissing(){
+  const sc=activeScript(); const panel=$("#missingPanel"); if(!sc||!panel) return;
+  const tokens=new Set();
+  sc.stages.forEach(st=>st.blocks.forEach(b=>{
+    if(b[0]==="t"){ (b[1].match(/\[([A-Z0-9_]+)\]/g)||[]).forEach(m=>{const tok=m.slice(1,-1); if(TOKEN_MAP[tok]) tokens.add(tok);}); }
+    if(b[0]==="live") tokens.add(b[1]);
+  }));
+  // deposit/pay tokens
+  if(state.selectedScript==="offer_validation"){ ["SPOTS_LEFT","PAYMENT_PLAN","HOMEWORK_RESOURCE","FUTURE_FULL_PRICE"].forEach(t=>tokens.add(t)); }
+  if(state.selectedScript==="validated_offer"){ tokens.add("PAYMENT_PLAN"); }
+
+  const groups={"Pre-call":[],"Offer setup":[],"Live call":[]};
+  tokens.forEach(tok=>{ if(!tokenValue(tok)) groups[groupOf(tok)].push(tok); });
+
+  let html="";
+  Object.keys(groups).forEach(g=>{
+    if(!groups[g].length) return;
+    html+='<div class="miss-group"><div class="mg-label">'+g+'</div>'+
+      groups[g].map(tok=>'<span class="miss-chip" data-miss="'+tok+'">'+esc(TOKEN_LABEL[tok]||tok)+'</span>').join("")+'</div>';
+  });
+  if(!html) html='<div class="miss-none">All set — nothing missing.</div>';
+  panel.innerHTML=html;
+  $$('#missingPanel [data-miss]').forEach(c=>c.addEventListener("click",()=>jumpToField(c.dataset.miss)));
+}
+function jumpToField(tok){
+  const store=TOKEN_MAP[tok][0];
+  const tab=TOKEN_TAB[store];
+  if(tab==="live"){
+    setTab("live");
+    const el=$('#scriptStages [data-live="'+tok+'"]');
+    if(el){ el.scrollIntoView({behavior:"smooth",block:"center"}); el.focus(); }
+  } else {
+    setTab(tab);
+    const el=$('[data-store="'+store+'"][data-key="'+TOKEN_MAP[tok][1]+'"]');
+    if(el){ el.scrollIntoView({behavior:"smooth",block:"center"}); el.focus(); }
+  }
+}
+
+/* ---- find in script ---- */
+$("#findInScript").addEventListener("input",function(){
+  const q=this.value.trim();
+  // strip old marks first by re-rendering placeholders' parents is overkill; do text-node walk
+  clearMarks();
+  if(q.length<2) return;
+  highlightInNode($("#scriptStages"), q);
+});
+function clearMarks(){
+  $$("#scriptStages mark").forEach(m=>{ const p=m.parentNode; p.replaceChild(document.createTextNode(m.textContent),m); p.normalize(); });
+}
+function highlightInNode(root,q){
+  const rx=new RegExp(q.replace(/[.*+?^${}()|[\]\\]/g,"\\$&"),"gi");
+  const walker=document.createTreeWalker(root,NodeFilter.SHOW_TEXT,{
+    acceptNode:n=>{
+      if(!n.nodeValue.trim()) return NodeFilter.FILTER_REJECT;
+      const tag=n.parentNode.nodeName;
+      if(tag==="INPUT"||tag==="TEXTAREA"||tag==="MARK") return NodeFilter.FILTER_REJECT;
+      return rx.test(n.nodeValue)?NodeFilter.FILTER_ACCEPT:NodeFilter.FILTER_REJECT;
+    }
+  });
+  const targets=[]; let node;
+  while(node=walker.nextNode()) targets.push(node);
+  targets.forEach(n=>{
+    const span=document.createElement("span");
+    span.innerHTML=esc(n.nodeValue).replace(rx,m=>"<mark>"+m+"</mark>");
+    n.parentNode.replaceChild(span,n);
+  });
+}
+
+/* ============================================================
+   COPY / PRINT  (clean text from script data)
+   ============================================================ */
+function buildScriptText(){
+  const sc=activeScript(); if(!sc) return "";
+  let out=sc.title+"\n";
+  const fmt=state.selectedScript==="validated_offer"?(" · "+state.offerFormat):"";
+  out+="Lead: "+(state.preCall.leadName||"[LEAD_NAME]")+fmt+"\n";
+  out+=new Date().toLocaleString()+"\n\n";
+  sc.stages.forEach(st=>{
+    out+="── STAGE "+st.n+" — "+st.title.toUpperCase()+" ──\n";
+    st.blocks.forEach(b=>{
+      if(b[0]==="t") out+=lineToText(b[1])+"\n";
+      else if(b[0]==="d") out+="("+b[1]+")\n";
+      else if(b[0]==="checklist"){
+        out+="\nPERFECT checklist:\n";
+        PERFECT_ITEMS.forEach(it=>out+="  ["+(state.checklist[it.key]?"x":" ")+"] "+it.text+"\n");
+      }
+      else if(b[0]==="score"){ out+="Impact score: "+(state.liveFields.LIVE_IMPACT_SCORE||"—")+"/10\n"; }
+    });
+    // pay/deposit text if visible
+    if(state.selectedScript==="validated_offer" && st.n===9 && state.ui.paymentPlanVisible) out+=payText(false);
+    if(state.selectedScript==="offer_validation" && st.n===8 && state.ui.depositSectionVisible) out+=payText(true);
+    out+="\n";
+  });
+  if((state.quickNotes||"").trim()) out+="── NOTES ──\n"+state.quickNotes+"\n";
+  return out.trim();
+}
+function payText(isDeposit){
+  if(isDeposit){
+    return "\n[Payment Plan + Deposit]\n"+
+      "Ah OK, no problem. Just to clarify, you're saying this is something you really want, right?\n"+
+      "I only have "+lineToText("[SPOTS_LEFT]")+" spots left at this investment... If you're serious, I can hold your spot for a small deposit.\n"+
+      "The deposit to hold your spot is "+lineToText("[PAYMENT_PLAN]")+". And I'll send you "+lineToText("[HOMEWORK_RESOURCE]")+" to get started while we sort the rest.\n"+
+      "(If a deposit is taken: schedule the follow-up now. Max 1 week out.)\n";
+  }
+  return "\n[Payment Plan]\n"+
+    "Just to clarify, are you in a \"should I do this\" place, or a \"how can I make this work\" place?\n"+
+    "Most clients pay in full. But where it's about making it work, we do break it up. Are you open to exploring that?\n"+
+    "So I'd be willing to get you started for "+lineToText("[PAYMENT_PLAN]")+" down and work out the rest on a plan. Is that something you're willing to move forward with right now?\n";
+}
+function copyScript(){
+  const text=buildScriptText();
+  if(!text){ toast("Choose a script first."); return; }
+  if(navigator.clipboard && navigator.clipboard.writeText){
+    navigator.clipboard.writeText(text).then(()=>toast("Script copied."),()=>fallbackCopy(text));
+  } else fallbackCopy(text);
+}
+function fallbackCopy(text){
+  const ta=document.createElement("textarea");ta.value=text;document.body.appendChild(ta);ta.select();
+  try{document.execCommand("copy");toast("Script copied.");}catch(e){toast("Copy failed — select manually.");}
+  document.body.removeChild(ta);
+}
+function printScript(){
+  const sc=activeScript(); if(!sc){ toast("Choose a script first."); return; }
+  const fmt=state.selectedScript==="validated_offer"?(" · "+state.offerFormat):"";
+  let html='<h2>'+esc(sc.title)+'</h2>';
+  html+='<div class="pmeta">Lead: '+esc(state.preCall.leadName||"[LEAD_NAME]")+fmt+' · '+esc(new Date().toLocaleString())+'</div>';
+  sc.stages.forEach(st=>{
+    html+='<h3>'+st.n+'. '+esc(st.title)+'</h3>';
+    st.blocks.forEach(b=>{
+      if(b[0]==="t") html+='<p>'+lineToHtml(b[1])+'</p>';
+      else if(b[0]==="d") html+='<p class="pdir">('+esc(b[1])+')</p>';
+      else if(b[0]==="checklist"){ html+='<p class="pdir">PERFECT: '+PERFECT_ITEMS.map(it=>(state.checklist[it.key]?"☑":"☐")+" "+esc(it.text)).join(" · ")+'</p>'; }
+      else if(b[0]==="score") html+='<p>Impact score: '+esc(state.liveFields.LIVE_IMPACT_SCORE||"—")+'/10</p>';
+    });
+  });
+  $("#printArea").innerHTML=html;
+  window.print();
+}
+
+/* ============================================================
+   REVIEW
+   ============================================================ */
+function renderReview(){
+  const sc=activeScript();
+  if(!sc){ $("#reviewEmpty").style.display="block"; $("#reviewContent").style.display="none"; return; }
+  $("#reviewEmpty").style.display="none"; $("#reviewContent").style.display="block";
+  const fmt=state.selectedScript==="validated_offer"?state.offerFormat:"—";
+  $("#reviewMeta").innerHTML=
+    '<span>Script: <b>'+esc(sc.title)+'</b></span>'+
+    '<span>Format: <b>'+esc(fmt)+'</b></span>'+
+    '<span>Lead: <b>'+esc(state.preCall.leadName||"—")+'</b></span>'+
+    '<span>Date: <b>'+esc(new Date().toLocaleString())+'</b></span>';
+  let html="";
+  sc.stages.forEach(st=>{
+    html+='<div class="stage-block"><h3>'+st.n+'. '+esc(st.title)+'</h3>';
+    st.blocks.forEach(b=>{
+      if(b[0]==="t") html+='<p>'+lineToHtml(b[1])+'</p>';
+      else if(b[0]==="d") html+='<p class="rv-dir">'+esc(b[1])+'</p>';
+      else if(b[0]==="checklist") html+='<p class="rv-dir">PERFECT: '+PERFECT_ITEMS.map(it=>(state.checklist[it.key]?"☑":"☐")+" "+esc(it.text)).join(" · ")+'</p>';
+      else if(b[0]==="score") html+='<p>Impact score: <b>'+esc(state.liveFields.LIVE_IMPACT_SCORE||"—")+'/10</b></p>';
+    });
+    html+='</div>';
+  });
+  $("#reviewScript").innerHTML=html;
+}
+
+/* ============================================================
+   RESET ACTIONS
+   ============================================================ */
+function resetCurrentScript(){
+  if(!confirm("Reset the current script? This clears live answers, checklist, and call notes but keeps your lead and offer details.")) return;
+  state.liveFields={}; state.checklist={}; state.notes={}; state.quickNotes="";
+  state.ui.activeStage=1; state.ui.paymentPlanVisible=false; state.ui.depositSectionVisible=false;
+  $("#quickNotes").value="";
+  smartRealProblemDefault();
+  renderLive(); scheduleSave(); toast("Script reset.");
+}
+function resetSession(){
+  if(!confirm("Reset this session? This clears the current lead and call so you're ready for the next one. Your Offer Setup is kept.")) return;
+  state.preCall={}; state.liveFields={}; state.checklist={}; state.notes={}; state.quickNotes="";
+  state.ui.activeStage=1; state.ui.paymentPlanVisible=false; state.ui.depositSectionVisible=false;
+  $$('[data-store="preCall"]').forEach(el=>el.value="");
+  $("#quickNotes").value="";
+  smartRealProblemDefault();
+  scheduleSave();
+  setTab("precall");
+  toast("Session reset. Ready for your next lead.");
+}
+
+/* ============================================================
+   APPLY STATE -> UI (after load/import)
+   ============================================================ */
+function applyStateToUI(){
+  $$("[data-store]").forEach(el=>{
+    const v=state[el.dataset.store] && state[el.dataset.store][el.dataset.key];
+    el.value=v!=null?v:"";
+  });
+  $("#quickNotes").value=state.quickNotes||"";
+  refreshStart();
+  setTab(state.ui.activeTab||"start");
+}
+
+/* ============================================================
+   RESIZE HANDLER — keep liveWrap display in sync
+   ============================================================ */
+window.addEventListener("resize",()=>{
+  const lw=$("#liveWrap");
+  if(lw && lw.style.display!=="none") lw.style.display=window.innerWidth<=1080?"flex":"grid";
+});
+
+/* ============================================================
+   WIRE BUTTONS
+   ============================================================ */
+$("#liveFinish").addEventListener("click",()=>setTab("review"));
+$("#liveCopy").addEventListener("click",copyScript);
+$("#liveReset").addEventListener("click",resetCurrentScript);
+$("#reviewCopy").addEventListener("click",copyScript);
+$("#reviewPrint").addEventListener("click",printScript);
+$("#reviewReset").addEventListener("click",resetSession);
+$("#quickNotes").addEventListener("input",function(){ state.quickNotes=this.value; scheduleSave(); });
+
+/* mobile action bar */
+$("#abBack").addEventListener("click",()=>{ const i=TAB_ORDER.indexOf(state.ui.activeTab); if(i>0) setTab(TAB_ORDER[i-1]); });
+$("#abNext").addEventListener("click",()=>{ const i=TAB_ORDER.indexOf(state.ui.activeTab); if(i<TAB_ORDER.length-1) setTab(TAB_ORDER[i+1]); });
+$("#abCopy").addEventListener("click",copyScript);
+
+/* ============================================================
+   BOOT
+   ============================================================ */
+(function init(){
+  bindFields();
+  try{
+    const saved=localStorage.getItem(STORAGE_KEY);
+    if(saved){ const obj=JSON.parse(saved); state=Object.assign(blankState(),obj); state.ui=Object.assign(blankState().ui,obj.ui||{}); }
+  }catch(e){ state=blankState(); }
+  smartRealProblemDefault();
+  applyStateToUI();
+})();
+</script>
+</body>
+</html>
